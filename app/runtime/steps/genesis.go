@@ -29,11 +29,12 @@ type GenesisBlockGenerator struct {
 	avp                  base.ACCEPTVoteproof
 	loadImportedBlockMap func() (base.BlockMap, bool, error)
 	*logging.Logging
-	dataroot  string
-	networkID base.NetworkID
-	facts     []base.Fact
-	ops       []base.Operation
-	ctx       context.Context
+	dataroot   string
+	networkID  base.NetworkID
+	facts      []base.Fact
+	ops        []base.Operation
+	ctx        context.Context
+	extensions *GenesisExtensionRegistry
 }
 
 func NewGenesisBlockGenerator(
@@ -46,6 +47,33 @@ func NewGenesisBlockGenerator(
 	loadImportedBlockMap func() (base.BlockMap, bool, error),
 	ctx context.Context,
 ) *GenesisBlockGenerator {
+	return NewGenesisBlockGeneratorWithExtensions(
+		local,
+		networkID,
+		encs,
+		db,
+		dataroot,
+		facts,
+		NewGenesisExtensionRegistry(),
+		loadImportedBlockMap,
+		ctx,
+	)
+}
+
+func NewGenesisBlockGeneratorWithExtensions(
+	local base.LocalNode,
+	networkID base.NetworkID,
+	encs *encoder.Encoders,
+	db isaac.Database,
+	dataroot string,
+	facts []base.Fact,
+	extensions *GenesisExtensionRegistry,
+	loadImportedBlockMap func() (base.BlockMap, bool, error),
+	ctx context.Context,
+) *GenesisBlockGenerator {
+	if extensions == nil {
+		extensions = NewGenesisExtensionRegistry()
+	}
 	return &GenesisBlockGenerator{
 		Logging: logging.NewLogging(func(zctx zerolog.Context) zerolog.Context {
 			return zctx.Str("module", "genesis-block-generator")
@@ -58,6 +86,7 @@ func NewGenesisBlockGenerator(
 		facts:                facts,
 		loadImportedBlockMap: loadImportedBlockMap,
 		ctx:                  ctx,
+		extensions:           extensions,
 	}
 }
 
@@ -97,6 +126,10 @@ func (g *GenesisBlockGenerator) Generate() (base.BlockMap, error) {
 }
 
 func (g *GenesisBlockGenerator) generateOperations() error {
+	if err := g.extensions.ValidateFacts(g.facts); err != nil {
+		return err
+	}
+
 	g.ops = make([]base.Operation, len(g.facts))
 
 	types := map[string]struct{}{}
@@ -130,6 +163,17 @@ func (g *GenesisBlockGenerator) generateOperations() error {
 			}
 
 			g.ops[i], err = g.registerGenesisCurrencyOperation(fact, g.networkID)
+		default:
+			extension, found := g.extensions.Find(ht)
+			if !found {
+				return errors.Errorf("unsupported genesis fact, %q", ht)
+			}
+
+			g.ops[i], err = extension.BuildGenesisOperation(
+				g.local,
+				g.networkID,
+				fact,
+			)
 		}
 
 		if err != nil {

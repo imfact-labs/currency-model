@@ -29,6 +29,7 @@ func PGenerateGenesis(pctx context.Context) (context.Context, error) {
 	var fsnodeinfo launch.NodeInfo
 	var eventLogging *launch.EventLogging
 	var newReaders func(context.Context, string, *isaac.BlockItemReadersArgs) (*isaac.BlockItemReaders, error)
+	var genesisExtensions *GenesisExtensionRegistry
 
 	if err := util.LoadFromContextOK(pctx,
 		launch.LoggingContextKey, &log,
@@ -41,6 +42,7 @@ func PGenerateGenesis(pctx context.Context) (context.Context, error) {
 		launch.FSNodeInfoContextKey, &fsnodeinfo,
 		launch.EventLoggingContextKey, &eventLogging,
 		launch.NewBlockItemReadersFuncContextKey, &newReaders,
+		GenesisExtensionsContextKey, &genesisExtensions,
 	); err != nil {
 		return pctx, e.Wrap(err)
 	}
@@ -67,13 +69,14 @@ func PGenerateGenesis(pctx context.Context) (context.Context, error) {
 		readers = i
 	}
 
-	g := NewGenesisBlockGenerator(
+	g := NewGenesisBlockGeneratorWithExtensions(
 		local,
 		isaacParams.NetworkID(),
 		encs,
 		db,
 		root,
 		genesisDesign.Facts,
+		genesisExtensions,
 		func() (base.BlockMap, bool, error) {
 			return isaac.BlockItemReadersDecode[base.BlockMap](
 				readers.Item,

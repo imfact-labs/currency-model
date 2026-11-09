@@ -97,13 +97,14 @@ func DefaultINITPS() *ps.PS {
 
 	_ = pps.
 		AddOK(launch.PNameEncoder, steps.PEncoder, nil).
+		AddOK(steps.PNameGenesisExtensions, steps.PGenesisExtensions, nil, launch.PNameEncoder).
 		AddOK(launch.PNameDesign, launch.PLoadDesign, nil, launch.PNameEncoder).
 		AddOK(steps.PNameDigestDesign, steps.PLoadDigestDesign, nil, launch.PNameEncoder).
 		AddOK(launch.PNameTimeSyncer, launch.PStartTimeSyncer, launch.PCloseTimeSyncer, launch.PNameDesign).
 		AddOK(launch.PNameLocal, launch.PLocal, nil, launch.PNameDesign).
 		AddOK(launch.PNameBlockItemReaders, launch.PBlockItemReaders, nil, launch.PNameDesign).
 		AddOK(launch.PNameStorage, launch.PStorage, launch.PCloseStorage, launch.PNameLocal).
-		AddOK(steps.PNameGenerateGenesis, steps.PGenerateGenesis, nil, launch.PNameStorage, launch.PNameDesign)
+		AddOK(steps.PNameGenerateGenesis, steps.PGenerateGenesis, nil, launch.PNameStorage, launch.PNameDesign, steps.PNameGenesisExtensions)
 
 	_ = pps.POK(launch.PNameEncoder).
 		PostAddOK(launch.PNameAddHinters, steps.PAddHinters)
