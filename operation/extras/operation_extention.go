@@ -118,7 +118,7 @@ func (ba BaseAuthentication) Equal(b BaseAuthentication) bool {
 	return true
 }
 
-func (ba BaseAuthentication) Verify(op base.Operation, getStateFunc base.GetStateFunc) error {
+func (ba BaseAuthentication) Verify(op base.Operation, networkID base.NetworkID, getStateFunc base.GetStateFunc) error {
 	var authentication types.VerificationRelationshipEntry
 	var doc types.DIDDocument
 
@@ -179,7 +179,7 @@ func (ba BaseAuthentication) Verify(op base.Operation, getStateFunc base.GetStat
 		}
 		pubKey := vrfMethod.PublicKey()
 		signature := base58.Decode(ba.ProofData())
-		err = pubKey.Verify(op.Fact().Hash().Bytes(), signature)
+		err = pubKey.Verify(util.ConcatBytesSlice(networkID, op.Fact().Hash().Bytes()), signature)
 		if err != nil {
 			return common.ErrUserSignInvalid.Wrap(err)
 		}
@@ -257,7 +257,7 @@ func (ba BaseAuthentication) Verify(op base.Operation, getStateFunc base.GetStat
 			}
 			pubKey := vrfMethod.PublicKey()
 			signature := base58.Decode(ba.ProofData())
-			err = pubKey.Verify(op.Fact().Hash().Bytes(), signature)
+			err = pubKey.Verify(util.ConcatBytesSlice(networkID, op.Fact().Hash().Bytes()), signature)
 			if err != nil {
 				return common.ErrUserSignInvalid.Wrap(err)
 			}
@@ -309,7 +309,7 @@ func (bs BaseSettlement) ExtType() string {
 	return SettlementExtensionType
 }
 
-func (bs BaseSettlement) Verify(op base.Operation, getStateFunc base.GetStateFunc) error {
+func (bs BaseSettlement) Verify(op base.Operation, networkID base.NetworkID, getStateFunc base.GetStateFunc) error {
 	opSender := bs.OpSender()
 	if opSender == nil {
 		return errors.Errorf("empty op sender")
@@ -380,7 +380,7 @@ func (bs BaseProxyPayer) ExtType() string {
 	return ProxyPayerExtensionType
 }
 
-func (bs BaseProxyPayer) Verify(op base.Operation, getStateFunc base.GetStateFunc) error {
+func (bs BaseProxyPayer) Verify(op base.Operation, networkID base.NetworkID, getStateFunc base.GetStateFunc) error {
 	proxyPayer := bs.ProxyPayer()
 	if proxyPayer == nil {
 		return common.ErrValueInvalid.Errorf("empty proxy payer")
@@ -467,7 +467,7 @@ func (op ExtendedOperation) HashBytes() []byte {
 
 type OperationExtension interface {
 	ExtType() string
-	Verify(base.Operation, base.GetStateFunc) error
+	Verify(base.Operation, base.NetworkID, base.GetStateFunc) error
 	util.IsValider
 	util.Byter
 }
@@ -475,7 +475,7 @@ type OperationExtension interface {
 type OperationExtensions interface {
 	util.IsValider
 	util.Byter
-	Verify(base.Operation, base.GetStateFunc) error
+	Verify(base.Operation, base.NetworkID, base.GetStateFunc) error
 	Extension(string) OperationExtension
 	Extensions() map[string]OperationExtension
 	AddExtension(OperationExtension) error
@@ -502,14 +502,14 @@ func (be BaseOperationExtensions) Bytes() []byte {
 	return util.ConcatBytesSlice(bs...)
 }
 
-func (be BaseOperationExtensions) Verify(op base.Operation, getStateFunc base.GetStateFunc) error {
+func (be BaseOperationExtensions) Verify(op base.Operation, networkID base.NetworkID, getStateFunc base.GetStateFunc) error {
 	auth := be.Extension(AuthenticationExtensionType)
 	if auth != nil {
 		if err := auth.IsValid(nil); err != nil {
 			return err
 		}
 
-		if err := auth.Verify(op, getStateFunc); err != nil {
+		if err := auth.Verify(op, networkID, getStateFunc); err != nil {
 			return err
 		}
 	}
@@ -519,7 +519,7 @@ func (be BaseOperationExtensions) Verify(op base.Operation, getStateFunc base.Ge
 			return err
 		}
 
-		if err := settlement.Verify(op, getStateFunc); err != nil {
+		if err := settlement.Verify(op, networkID, getStateFunc); err != nil {
 			return err
 		}
 	}
@@ -529,7 +529,7 @@ func (be BaseOperationExtensions) Verify(op base.Operation, getStateFunc base.Ge
 			return err
 		}
 
-		if err := proxyPayer.Verify(op, getStateFunc); err != nil {
+		if err := proxyPayer.Verify(op, networkID, getStateFunc); err != nil {
 			return err
 		}
 	}

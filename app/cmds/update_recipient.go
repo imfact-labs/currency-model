@@ -8,6 +8,7 @@ import (
 	"github.com/pkg/errors"
 
 	"github.com/imfact-labs/mitum2/base"
+	"github.com/imfact-labs/mitum2/util"
 )
 
 type UpdateRecipientCommand struct {
@@ -98,7 +99,7 @@ func (cmd *UpdateRecipientCommand) createOperation() (base.Operation, error) { /
 			return nil, err
 		}
 
-		sig, err := prk.Sign(fact.Hash().Bytes())
+		sig, err := prk.Sign(util.ConcatBytesSlice(cmd.NetworkID.NetworkID(), fact.Hash().Bytes()))
 		if err != nil {
 			return nil, err
 		}

@@ -10,6 +10,7 @@ import (
 	"github.com/pkg/errors"
 
 	"github.com/imfact-labs/mitum2/base"
+	"github.com/imfact-labs/mitum2/util"
 )
 
 type TransferCommand struct {
@@ -95,7 +96,7 @@ func (cmd *TransferCommand) createOperation() (base.Operation, error) { // nolin
 			return nil, err
 		}
 
-		sig, err := prk.Sign(fact.Hash().Bytes())
+		sig, err := prk.Sign(util.ConcatBytesSlice(cmd.NetworkID.NetworkID(), fact.Hash().Bytes()))
 		if err != nil {
 			return nil, err
 		}

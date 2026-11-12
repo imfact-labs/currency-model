@@ -92,7 +92,7 @@ func (cmd *RegisterModelCommand) createOperation() (base.Operation, error) {
 			return nil, err
 		}
 
-		sig, err := prk.Sign(fact.Hash().Bytes())
+		sig, err := prk.Sign(util.ConcatBytesSlice(cmd.NetworkID.NetworkID(), fact.Hash().Bytes()))
 		if err != nil {
 			return nil, err
 		}

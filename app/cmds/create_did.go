@@ -89,7 +89,7 @@ func (cmd *CreateDIDCommand) createOperation() (base.Operation, error) { // noli
 			return nil, err
 		}
 
-		sig, err := prk.Sign(fact.Hash().Bytes())
+		sig, err := prk.Sign(util.ConcatBytesSlice(cmd.NetworkID.NetworkID(), fact.Hash().Bytes()))
 		if err != nil {
 			return nil, err
 		}

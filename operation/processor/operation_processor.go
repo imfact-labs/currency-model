@@ -46,6 +46,7 @@ type OperationProcessor struct {
 	duplicatedNewAddress         map[string]struct{}
 	processorClosers             *sync.Map
 	proposal                     *base.ProposalSignFact
+	networkID                    base.NetworkID
 	GetStateFunc                 base.GetStateFunc
 	CollectFee                   func(*OperationProcessor, types.AddFee) error
 	CheckDuplicationFunc         func(*OperationProcessor, base.Operation) error
@@ -90,6 +91,10 @@ func (opr *OperationProcessor) New(
 
 	if nopr.proposal == nil && opr.proposal != nil {
 		nopr.proposal = opr.proposal
+	}
+
+	if nopr.networkID == nil && opr.networkID != nil {
+		nopr.networkID = opr.networkID
 	}
 
 	if nopr.duplicatedNewAddress == nil {
@@ -170,6 +175,17 @@ func (opr *OperationProcessor) SetProposal(
 	return nil
 }
 
+func (opr *OperationProcessor) SetNetworkID(
+	networkID base.NetworkID,
+) error {
+	if len(networkID) == 0 {
+		return errors.Errorf("Set nil networkID to OperationProcessor")
+	}
+	opr.networkID = networkID
+
+	return nil
+}
+
 func (opr *OperationProcessor) GetProposal() *base.ProposalSignFact {
 	return opr.proposal
 }
@@ -228,7 +244,7 @@ func (opr *OperationProcessor) PreProcess(ctx context.Context, op base.Operation
 		}
 
 		if settlement != nil && auth != nil {
-			if err := extOp.Verify(op, getStateFunc); err != nil {
+			if err := extOp.Verify(op, opr.networkID, getStateFunc); err != nil {
 				return ctx, base.NewBaseOperationProcessReasonError(
 					common.ErrMPreProcess.Errorf("%v", err)), nil
 			}
@@ -258,7 +274,7 @@ func (opr *OperationProcessor) PreProcess(ctx context.Context, op base.Operation
 							common.ErrMPreProcess.Wrap(common.ErrMValueInvalid).
 								Errorf("proxy payer is invalid: %v", err)), nil
 				}
-				if err := proxyPayer.Verify(op, getStateFunc); err != nil {
+				if err := proxyPayer.Verify(op, opr.networkID, getStateFunc); err != nil {
 					return ctx,
 						base.NewBaseOperationProcessReasonError(
 							common.ErrMPreProcess.Wrap(common.ErrMValueInvalid).

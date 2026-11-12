@@ -9,6 +9,7 @@ import (
 	"github.com/pkg/errors"
 
 	"github.com/imfact-labs/mitum2/base"
+	"github.com/imfact-labs/mitum2/util"
 )
 
 type UpdateKeyCommand struct {
@@ -97,7 +98,7 @@ func (cmd *UpdateKeyCommand) createOperation() (base.Operation, error) { // noli
 			return nil, err
 		}
 
-		sig, err := prk.Sign(fact.Hash().Bytes())
+		sig, err := prk.Sign(util.ConcatBytesSlice(cmd.NetworkID.NetworkID(), fact.Hash().Bytes()))
 		if err != nil {
 			return nil, err
 		}
