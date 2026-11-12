@@ -44,6 +44,10 @@ func POperationProcessorsMap(pctx context.Context) (context.Context, error) {
 	if err != nil {
 		return pctx, err
 	}
+	err = opr.SetNetworkID(isaacParams.NetworkID())
+	if err != nil {
+		return pctx, err
+	}
 	err = opr.SetGetNewProcessorFunc(processor.GetNewProcessor)
 	if err != nil {
 		return pctx, err

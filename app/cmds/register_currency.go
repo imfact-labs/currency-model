@@ -40,7 +40,7 @@ type CurrencyFixedItemDataSizeExecutionFeeerFlags struct {
 	ItemAmount      BigFlag     `name:"item-amount" help:"item fee amount"`
 	DataSizeAmount  BigFlag     `name:"data-size-amount" help:"data size fee amount"`
 	DataSizeUnit    int64       `name:"data-size-unit" help:"data size unit"`
-	executionAmount BigFlag     `name:"execution-amount" help:"execution fee amount"`
+	ExecutionAmount BigFlag     `name:"execution-amount" help:"execution fee amount"`
 	feeer           types.Feeer
 }
 
@@ -59,7 +59,7 @@ func (fl *CurrencyFixedItemDataSizeExecutionFeeerFlags) IsValid([]byte) error {
 	}
 
 	fl.feeer = types.NewFixedItemDataSizeExecutionFeeer(
-		receiver, fl.BaseAmount.Big, fl.ItemAmount.Big, fl.DataSizeAmount.Big, fl.DataSizeUnit, fl.executionAmount.Big)
+		receiver, fl.BaseAmount.Big, fl.ItemAmount.Big, fl.DataSizeAmount.Big, fl.DataSizeUnit, fl.ExecutionAmount.Big)
 	return fl.feeer.IsValid(nil)
 }
 
@@ -72,20 +72,19 @@ func (*CurrencyPolicyFlags) IsValid([]byte) error {
 }
 
 type CurrencyDesignFlags struct {
-	Currency                CurrencyIDFlag `arg:"" name:"currency-id" help:"currency id" required:"true"`
-	GenesisAmount           BigFlag        `arg:"" name:"genesis-amount" help:"genesis amount" required:"true"`
-	Decimal                 BigFlag        `arg:"" name:"decimal" help:"decimal" required:"true"`
-	GenesisAccount          AddressFlag    `arg:"" name:"genesis-account" help:"genesis-account address for genesis balance" required:"true"` // nolint lll
-	CurrencyPolicyFlags     `prefix:"policy-" help:"currency policy" required:"true"`
-	FeeerString             string `name:"feeer" help:"feeer type, {nil, fixed}" required:"true"`
-	CurrencyFixedFeeerFlags `prefix:"feeer-fixed-" help:"fixed feeer"`
-	currencyDesign          types.CurrencyDesign
+	Currency                                     CurrencyIDFlag `arg:"" name:"currency-id" help:"currency id" required:"true"`
+	GenesisAmount                                BigFlag        `arg:"" name:"genesis-amount" help:"genesis amount" required:"true"`
+	Decimal                                      BigFlag        `arg:"" name:"decimal" help:"decimal" required:"true"`
+	GenesisAccount                               AddressFlag    `arg:"" name:"genesis-account" help:"genesis-account address for genesis balance" required:"true"` // nolint lll
+	CurrencyPolicyFlags                          `prefix:"policy-" help:"currency policy" required:"true"`
+	FeeerString                                  string `name:"feeer" help:"feeer type, {nil, fixed, fixed-item-data-size-execution}" required:"true"`
+	CurrencyFixedFeeerFlags                      `prefix:"feeer-fixed-" help:"fixed feeer"`
+	CurrencyFixedItemDataSizeExecutionFeeerFlags `prefix:"feeer-fixed-item-data-size-execution-" help:"fixed item data size execution feeer"`
+	currencyDesign                               types.CurrencyDesign
 }
 
 func (fl *CurrencyDesignFlags) IsValid([]byte) error {
 	if err := fl.CurrencyPolicyFlags.IsValid(nil); err != nil {
-		return err
-	} else if err := fl.CurrencyFixedFeeerFlags.IsValid(nil); err != nil {
 		return err
 	}
 
@@ -94,7 +93,15 @@ func (fl *CurrencyDesignFlags) IsValid([]byte) error {
 	case types.FeeerNil, "":
 		feeer = types.NewNilFeeer()
 	case types.FeeerFixed:
+		if err := fl.CurrencyFixedFeeerFlags.IsValid(nil); err != nil {
+			return err
+		}
 		feeer = fl.CurrencyFixedFeeerFlags.feeer
+	case types.FeeerFixedItemDataSizeExecution:
+		if err := fl.CurrencyFixedItemDataSizeExecutionFeeerFlags.IsValid(nil); err != nil {
+			return err
+		}
+		feeer = fl.CurrencyFixedItemDataSizeExecutionFeeerFlags.feeer
 	default:
 		return util.ErrInvalid.Errorf("Unknown feeer type, %v", t)
 	}

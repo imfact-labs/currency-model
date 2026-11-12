@@ -14,9 +14,9 @@ type UpdateCurrencyCommand struct {
 	OperationFlags
 	Currency                                     CurrencyIDFlag `arg:"" name:"currency-id" help:"currency id" required:"true"`
 	CurrencyPolicyFlags                          `prefix:"policy-" help:"currency policy" required:"true"`
-	FeeerString                                  string `name:"feeer" help:"feeer type, {nil, fixed}" required:"true"`
+	FeeerString                                  string `name:"feeer" help:"feeer type, {nil, fixed, fixed-item-data-size-execution}" required:"true"`
 	CurrencyFixedFeeerFlags                      `prefix:"feeer-fixed-" help:"fixed feeer"`
-	CurrencyFixedItemDataSizeExecutionFeeerFlags `prefix:"feeer-fixed-item-data-size-execution" help:"fixed item data size execution feeer"`
+	CurrencyFixedItemDataSizeExecutionFeeerFlags `prefix:"feeer-fixed-item-data-size-execution-" help:"fixed item data size execution feeer"`
 	Node                                         AddressFlag `arg:"" name:"node" help:"node address" required:"true"`
 	node                                         base.Address
 	po                                           types.CurrencyPolicy
@@ -57,10 +57,6 @@ func (cmd *UpdateCurrencyCommand) parseFlags() error {
 		return err
 	}
 
-	if err := cmd.CurrencyFixedFeeerFlags.IsValid(nil); err != nil {
-		return err
-	}
-
 	a, err := cmd.Node.Encode(enc)
 	if err != nil {
 		return errors.Wrapf(err, "invalid node format, %q", cmd.Node.String())
@@ -72,7 +68,15 @@ func (cmd *UpdateCurrencyCommand) parseFlags() error {
 	case types.FeeerNil, "":
 		feeer = types.NewNilFeeer()
 	case types.FeeerFixed:
+		if err := cmd.CurrencyFixedFeeerFlags.IsValid(nil); err != nil {
+			return err
+		}
 		feeer = cmd.CurrencyFixedFeeerFlags.feeer
+	case types.FeeerFixedItemDataSizeExecution:
+		if err := cmd.CurrencyFixedItemDataSizeExecutionFeeerFlags.IsValid(nil); err != nil {
+			return err
+		}
+		feeer = cmd.CurrencyFixedItemDataSizeExecutionFeeerFlags.feeer
 	default:
 		return errors.Errorf("Unknown feeer type, %q", t)
 	}
