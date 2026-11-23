@@ -14,6 +14,11 @@ var BlockIndexModels = []mongo.IndexModel{
 		Options: options.Index().
 			SetName("mitum_digest_block_height"),
 	},
+	{
+		Keys: bson.D{bson.E{Key: "block", Value: 1}},
+		Options: options.Index().
+			SetName("mitum_digest_block_hash"),
+	},
 }
 
 var AccountIndexModels = []mongo.IndexModel{
@@ -49,14 +54,41 @@ var BalanceIndexModels = []mongo.IndexModel{
 		Options: options.Index().
 			SetName("mitum_digest_balance_currency"),
 	},
-	//{
-	//	Keys: bson.D{bson.E{Key: "height", Value: -1}},
-	//	Options: options.Index().
-	//		SetName("mitum_digest_balance_height"),
-	//},
+}
+var CurrencyIndexModels = []mongo.IndexModel{
+	{
+		Keys: bson.D{
+			bson.E{Key: "currency", Value: 1},
+			bson.E{Key: "height", Value: -1},
+		},
+		Options: options.Index().
+			SetName("mitum_digest_currency"),
+	},
+	{
+		Keys: bson.D{bson.E{Key: "height", Value: -1}},
+		Options: options.Index().
+			SetName("mitum_digest_currency_height"),
+	},
+}
+
+var ContractAccountIndexModels = []mongo.IndexModel{
+	{
+		Keys: bson.D{
+			bson.E{Key: "address", Value: 1},
+			bson.E{Key: "contract", Value: 1},
+			bson.E{Key: "height", Value: -1},
+		},
+		Options: options.Index().
+			SetName("mitum_digest_contract_account"),
+	},
 }
 
 var OperationIndexModels = []mongo.IndexModel{
+	{
+		Keys: bson.D{bson.E{Key: "fact", Value: 1}},
+		Options: options.Index().
+			SetName("mitum_digest_operation_fact"),
+	},
 	{
 		Keys: bson.D{bson.E{Key: "addresses", Value: 1}, bson.E{Key: "height", Value: 1}, bson.E{Key: "index", Value: 1}},
 		Options: options.Index().
@@ -107,11 +139,13 @@ var DidRegistryDocumentIndexModels = []mongo.IndexModel{
 }
 
 var DefaultIndexes = map[string] /* collection */ []mongo.IndexModel{
-	DefaultColNameBlock:       BlockIndexModels,
-	DefaultColNameAccount:     AccountIndexModels,
-	DefaultColNameBalance:     BalanceIndexModels,
-	DefaultColNameOperation:   OperationIndexModels,
-	DefaultColNameDIDRegistry: DidRegistryIndexModels,
-	DefaultColNameDIDData:     DidRegistryDataIndexModels,
-	DefaultColNameDIDDocument: DidRegistryDocumentIndexModels,
+	DefaultColNameBlock:           BlockIndexModels,
+	DefaultColNameAccount:         AccountIndexModels,
+	DefaultColNameContractAccount: ContractAccountIndexModels,
+	DefaultColNameBalance:         BalanceIndexModels,
+	DefaultColNameCurrency:        CurrencyIndexModels,
+	DefaultColNameOperation:       OperationIndexModels,
+	DefaultColNameDIDRegistry:     DidRegistryIndexModels,
+	DefaultColNameDIDData:         DidRegistryDataIndexModels,
+	DefaultColNameDIDDocument:     DidRegistryDocumentIndexModels,
 }
