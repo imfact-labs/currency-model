@@ -14,7 +14,7 @@ import (
 	"github.com/imfact-labs/mitum2/util"
 	"github.com/imfact-labs/mitum2/util/encoder"
 	"github.com/imfact-labs/mitum2/util/valuehash"
-	"github.com/json-iterator/go"
+	jsoniter "github.com/json-iterator/go"
 	"github.com/pkg/errors"
 )
 
@@ -180,7 +180,18 @@ func HTTP2NotSupported(w http.ResponseWriter, err error) {
 }
 
 func HTTP2ProblemWithError(w http.ResponseWriter, err error, status int) {
-	HTTP2WriteProblem(w, NewProblemFromError(err), status)
+	var provider ProblemProvider
+	if errors.As(err, &provider) {
+		if statusProvider, ok := provider.(ProblemStatusProvider); ok {
+			status = statusProvider.ProblemStatus()
+		}
+
+		HTTP2WriteProblem(w, provider.Problem(), status)
+
+		return
+	}
+
+	HTTP2WriteProblem(w, NewProblemFromError(err, status), status)
 }
 
 func HTTP2WriteProblem(w http.ResponseWriter, pr Problem, status int) {
@@ -191,11 +202,9 @@ func HTTP2WriteProblem(w http.ResponseWriter, pr Problem, status int) {
 	w.Header().Set("Content-Type", ProblemMimetype)
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 
-	var output []byte
-	if b, err := utils.JSON.Marshal(pr.title); err != nil {
+	output, err := utils.JSON.Marshal(pr)
+	if err != nil {
 		output = digest.UnknownProblemJSON
-	} else {
-		output = b
 	}
 
 	w.WriteHeader(status)
