@@ -6,7 +6,6 @@ import (
 	"github.com/imfact-labs/currency-model/digest"
 	"github.com/imfact-labs/currency-model/types"
 	"github.com/imfact-labs/mitum2/base"
-	"github.com/pkg/errors"
 )
 
 var (
@@ -163,7 +162,11 @@ func HandleDIDDocument(hd *Handlers, w http.ResponseWriter, r *http.Request) {
 
 	did := ParseStringQuery(r.URL.Query().Get("did"))
 	if len(did) < 1 {
-		HTTP2ProblemWithError(w, errors.Errorf("invalid DID"), http.StatusBadRequest)
+		HTTP2ProblemWithError(
+			w,
+			newMissingRequiredParameterError("did", nil),
+			http.StatusBadRequest,
+		)
 		return
 	}
 

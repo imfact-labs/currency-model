@@ -107,13 +107,20 @@ func ParseCSVStringQuery(s string) []string {
 func ParseRequest(_ http.ResponseWriter, r *http.Request, v string) (string, error, int) {
 	s, found := mux.Vars(r)[v]
 	if !found {
-		return "", errors.Errorf("empty %s", v), http.StatusNotFound
+		return "", newMissingRequiredParameterError(
+			v,
+			errors.Errorf("%s path parameter is missing", v),
+		), http.StatusBadRequest
 	}
 
 	s = strings.TrimSpace(s)
 	if len(s) < 1 {
-		return "", errors.Errorf("empty %s", v), http.StatusBadRequest
+		return "", newMissingRequiredParameterError(
+			v,
+			errors.Errorf("%s path parameter is empty", v),
+		), http.StatusBadRequest
 	}
+
 	return s, nil, http.StatusOK
 }
 
@@ -251,11 +258,14 @@ func HTTP2WriteCache(w http.ResponseWriter, key string, expire time.Duration) {
 
 func HTTP2HandleError(w http.ResponseWriter, err error) {
 	status := http.StatusInternalServerError
+
 	switch {
 	case errors.Is(err, util.ErrNotFound):
-		status = http.StatusBadRequest
+		status = http.StatusNotFound
+
 	case errors.Is(err, digest.ErrBadRequest):
 		status = http.StatusBadRequest
+
 	case errors.Is(err, util.NewIDError("not supported")):
 		status = http.StatusInternalServerError
 	}

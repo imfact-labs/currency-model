@@ -8,7 +8,6 @@ import (
 	"github.com/gorilla/mux"
 	"github.com/imfact-labs/currency-model/types"
 	"github.com/imfact-labs/mitum2/base"
-	"github.com/pkg/errors"
 )
 
 func HandleCurrencies(hd *Handlers, w http.ResponseWriter, r *http.Request) {
@@ -60,14 +59,22 @@ func HandleCurrency(hd *Handlers, w http.ResponseWriter, r *http.Request) {
 	var cid string
 	s, found := mux.Vars(r)["currency_id"]
 	if !found {
-		HTTP2ProblemWithError(w, errors.Errorf("Empty currency id"), http.StatusBadRequest)
+		HTTP2ProblemWithError(
+			w,
+			newMissingRequiredParameterError("currency_id", nil),
+			http.StatusBadRequest,
+		)
 
 		return
 	}
 
 	s = strings.TrimSpace(s)
 	if len(s) < 1 {
-		HTTP2ProblemWithError(w, errors.Errorf("Empty currency id"), http.StatusBadRequest)
+		HTTP2ProblemWithError(
+			w,
+			newMissingRequiredParameterError("currency_id", nil),
+			http.StatusBadRequest,
+		)
 
 		return
 	}

@@ -1,7 +1,6 @@
 package api
 
 import (
-	"fmt"
 	"net/http"
 	"net/url"
 	"strings"
@@ -118,11 +117,19 @@ func HandleAccountOperations(hd *Handlers, w http.ResponseWriter, r *http.Reques
 	defer r.Body.Close()
 	var address base.Address
 	if a, err := base.DecodeAddress(strings.TrimSpace(mux.Vars(r)["address"]), hd.enc); err != nil {
-		HTTP2ProblemWithError(w, err, http.StatusBadRequest)
+		HTTP2ProblemWithError(
+			w,
+			newInvalidPathParameterError("address", err),
+			http.StatusBadRequest,
+		)
 
 		return
 	} else if err := a.IsValid(nil); err != nil {
-		HTTP2ProblemWithError(w, err, http.StatusBadRequest)
+		HTTP2ProblemWithError(
+			w,
+			newInvalidPathParameterError("address", err),
+			http.StatusBadRequest,
+		)
 		return
 	} else {
 		address = a
@@ -275,7 +282,11 @@ func HandleAccounts(hd *Handlers, w http.ResponseWriter, r *http.Request) {
 	var offsetAddress string
 	switch i, h, a, err := hd.parseAccountsQueries(r.URL.Query().Get("publickey"), offset); {
 	case err != nil:
-		HTTP2ProblemWithError(w, fmt.Errorf("Invalue accounts query: %v", err), http.StatusBadRequest)
+		HTTP2ProblemWithError(
+			w,
+			newInvalidQueryParameterError("publickey", err),
+			http.StatusBadRequest,
+		)
 
 		return
 	default:

@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/gorilla/mux"
-	"github.com/imfact-labs/currency-model/digest/mongodb"
+	mongodbstorage "github.com/imfact-labs/currency-model/digest/mongodb"
 	"github.com/imfact-labs/currency-model/types"
 	"github.com/imfact-labs/mitum2/base"
 	"github.com/imfact-labs/mitum2/util"
@@ -22,11 +22,22 @@ func HandleManifestByHeight(hd *Handlers, w http.ResponseWriter, r *http.Request
 	var height base.Height
 	switch h, err := parseHeightFromPath(mux.Vars(r)["height"]); {
 	case err != nil:
-		HTTP2ProblemWithError(w, errors.Errorf("Invalid height found for manifest by height"), http.StatusBadRequest)
+		HTTP2ProblemWithError(
+			w,
+			newInvalidPathParameterError("height", err),
+			http.StatusBadRequest,
+		)
 
 		return
 	case h <= base.NilHeight:
-		HTTP2ProblemWithError(w, errors.Errorf("Invalid height, %v", h), http.StatusBadRequest)
+		HTTP2ProblemWithError(
+			w,
+			newInvalidPathParameterError(
+				"height",
+				errors.Errorf("height must be greater than %d", base.NilHeight),
+			),
+			http.StatusBadRequest,
+		)
 		return
 	default:
 		height = h
@@ -64,7 +75,11 @@ func HandleManifestByHash(hd *Handlers, w http.ResponseWriter, r *http.Request) 
 	var h util.Hash
 	h, err := parseHashFromPath(mux.Vars(r)["hash"])
 	if err != nil {
-		HTTP2ProblemWithError(w, errors.Wrap(err, "invalid hash for manifest by hash"), http.StatusBadRequest)
+		HTTP2ProblemWithError(
+			w,
+			newInvalidPathParameterError("hash", err),
+			http.StatusBadRequest,
+		)
 
 		return
 	}

@@ -122,6 +122,17 @@ func NewHandlers(
 		return nil
 	}
 
+	router.NotFoundHandler = http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		HTTP2WriteProblem(
+			w,
+			NewProblem(
+				"not-found",
+				"Requested resource was not found.",
+			).SetDetail("No API route matches the requested path."),
+			http.StatusNotFound,
+		)
+	})
+
 	return &Handlers{
 		Logger:           log.Log(),
 		networkID:        networkID,
