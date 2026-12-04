@@ -81,7 +81,7 @@ func (ad Address) IsValid([]byte) error {
 		}
 		hex.Encode(buf[2:], bytes)
 		if string(ChecksumHex(buf)) != sad {
-			return util.ErrInvalid.Errorf("invalid mitum currency address: checksum not matched, expeced %v but %v", string(ChecksumHex(buf)), sad)
+			return util.ErrInvalid.Errorf("invalid mitum currency address: checksum not matched, expected %v but %v", string(ChecksumHex(buf)), sad)
 		}
 	}
 
