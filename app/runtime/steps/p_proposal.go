@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/imfact-labs/currency-model/app/runtime/contracts"
+	"github.com/imfact-labs/currency-model/operation/processor"
 	"github.com/imfact-labs/mitum2/launch"
 
 	"github.com/imfact-labs/mitum2/base"
@@ -76,6 +77,7 @@ func newProposalProcessorFunc(pctx context.Context) (
 	return func(proposal base.ProposalSignFact, previous base.Manifest) (
 		isaac.ProposalProcessor, error,
 	) {
+		proposalDuplicateSet := processor.NewProposalDuplicateSet()
 		args := isaac.NewDefaultProposalProcessorArgs()
 		args.MaxWorkerSize = math.MaxInt16
 		args.NewWriterFunc = launch.NewBlockWriterFunc(
@@ -90,19 +92,33 @@ func newProposalProcessorFunc(pctx context.Context) (
 		)
 		args.GetStateFunc = db.State
 		args.GetOperationFunc = getProposalOperationFuncf(proposal)
-		args.NewOperationProcessorFunc = func(height base.Height, ht hint.Hint, getStatef base.GetStateFunc,
+		args.NewOperationProcessorFunc = func(
+			height base.Height,
+			ht hint.Hint,
+			getStatef base.GetStateFunc,
 		) (base.OperationProcessor, error) {
-			v, found := oprs.Find(ht)
-			if found {
-				return v(height, getStatef)
+			var (
+				op  base.OperationProcessor
+				err error
+			)
+
+			if v, found := oprs.Find(ht); found {
+				op, err = v(height, getStatef)
+			} else if w, found := oprsB.Find(ht); found {
+				op, err = w(height, proposal, getStatef)
+			} else {
+				return nil, nil
 			}
 
-			w, found := oprsB.Find(ht)
-			if found {
-				return w(height, proposal, getStatef)
+			if err != nil {
+				return nil, err
 			}
 
-			return nil, nil
+			if p, ok := op.(*processor.OperationProcessor); ok {
+				p.SetProposalDuplicateSet(proposalDuplicateSet)
+			}
+
+			return op, nil
 		}
 		args.EmptyProposalNoBlockFunc = func() bool {
 			return db.LastNetworkPolicy().EmptyProposalNoBlock()

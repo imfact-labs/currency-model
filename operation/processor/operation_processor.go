@@ -35,6 +35,34 @@ type BaseOperationProcessor interface {
 	Close() error
 }
 
+type ProposalDuplicateSet struct {
+	sync.Mutex
+	keys map[string]struct{}
+}
+
+func NewProposalDuplicateSet() *ProposalDuplicateSet {
+	return &ProposalDuplicateSet{
+		keys: make(map[string]struct{}),
+	}
+}
+
+func (s *ProposalDuplicateSet) CheckAndAdd(keys map[string]struct{}) (string, bool) {
+	s.Lock()
+	defer s.Unlock()
+
+	for key := range keys {
+		if _, found := s.keys[key]; found {
+			return key, true
+		}
+	}
+
+	for key := range keys {
+		s.keys[key] = struct{}{}
+	}
+
+	return "", false
+}
+
 type OperationProcessor struct {
 	// id string
 	sync.RWMutex
@@ -42,7 +70,7 @@ type OperationProcessor struct {
 	*base.BaseOperationProcessor
 	processorHintSet             *hint.CompatibleSet[types.GetNewProcessor]
 	processorHintSetWithProposal *hint.CompatibleSet[types.GetNewProcessorWithProposal]
-	Duplicated                   map[string]struct{}
+	proposalDuplicateSet         *ProposalDuplicateSet
 	duplicatedNewAddress         map[string]struct{}
 	processorClosers             *sync.Map
 	proposal                     *base.ProposalSignFact
@@ -63,7 +91,6 @@ func NewOperationProcessor() *OperationProcessor {
 		}),
 		processorHintSet:             hint.NewCompatibleSet[types.GetNewProcessor](1 << 9),
 		processorHintSetWithProposal: hint.NewCompatibleSet[types.GetNewProcessorWithProposal](1 << 9),
-		Duplicated:                   map[string]struct{}{},
 		duplicatedNewAddress:         map[string]struct{}{},
 		processorClosers:             &m,
 	}
@@ -83,10 +110,6 @@ func (opr *OperationProcessor) New(
 
 	if nopr.processorHintSetWithProposal == nil {
 		nopr.processorHintSetWithProposal = opr.processorHintSetWithProposal
-	}
-
-	if nopr.Duplicated == nil {
-		nopr.Duplicated = make(map[string]struct{})
 	}
 
 	if nopr.proposal == nil && opr.proposal != nil {
@@ -119,6 +142,7 @@ func (opr *OperationProcessor) New(
 	nopr.GetStateFunc = getStateFunc
 	nopr.CheckDuplicationFunc = opr.CheckDuplicationFunc
 	nopr.GetNewProcessorFunc = opr.GetNewProcessorFunc
+	nopr.proposalDuplicateSet = NewProposalDuplicateSet()
 	nopr.receipt = nil
 
 	return nopr, nil
@@ -212,12 +236,31 @@ func (opr *OperationProcessor) SetGetNewProcessorFunc(
 	return nil
 }
 
+func (opr *OperationProcessor) SetProposalDuplicateSet(set *ProposalDuplicateSet) {
+	opr.Lock()
+	defer opr.Unlock()
+
+	opr.proposalDuplicateSet = set
+}
+
+func (opr *OperationProcessor) CheckAndAddProposalDuplicateKeys(
+	keys map[string]struct{},
+) (string, bool, error) {
+	opr.RLock()
+	set := opr.proposalDuplicateSet
+	opr.RUnlock()
+
+	if set == nil {
+		return "", false, errors.New("proposal duplicate set is not initialized")
+	}
+
+	key, found := set.CheckAndAdd(keys)
+
+	return key, found, nil
+}
+
 func (opr *OperationProcessor) PreProcess(ctx context.Context, op base.Operation, getStateFunc base.GetStateFunc) (context.Context, base.OperationProcessReasonError, error) {
 	e := util.StringError("preprocess for OperationProcessor")
-
-	if err := opr.CheckDuplicationFunc(opr, op); err != nil {
-		return ctx, base.NewBaseOperationProcessReasonError("duplication found; %w", err), nil
-	}
 
 	var opp base.OperationProcessor
 
@@ -325,6 +368,10 @@ func (opr *OperationProcessor) PreProcess(ctx context.Context, op base.Operation
 		return ctx, nil, e.Wrap(err)
 	case reasonErr != nil:
 		return ctx, reasonErr, nil
+	}
+
+	if err := opr.CheckDuplicationFunc(opr, op); err != nil {
+		return ctx, base.NewBaseOperationProcessReasonError("duplication found; %w", err), nil
 	}
 
 	return ctx, nil, nil
@@ -517,13 +564,10 @@ func (d DupKeySet) Add(t types.DuplicationKeyType, key string) {
 }
 
 func DuplicationKey(dupType types.DuplicationKeyType, key string) string {
-	return fmt.Sprintf("%s:%s", key, dupType)
+	return extras.DuplicationKey(dupType, key)
 }
 
 func CheckDuplication(opr *OperationProcessor, op base.Operation) error {
-	opr.Lock()
-	defer opr.Unlock()
-
 	dupKeySet := NewDupKeySet()
 
 	addDupKeys := func(k extras.DeDupeKeyer) error {
@@ -575,6 +619,7 @@ func CheckDuplication(opr *OperationProcessor, op base.Operation) error {
 	}
 
 	pending := make(map[string]struct{})
+
 	for kType, kSet := range *dupKeySet {
 		for _, dk := range kSet {
 			if _, found := pending[dk]; found {
@@ -583,20 +628,19 @@ func CheckDuplication(opr *OperationProcessor, op base.Operation) error {
 					dk, kType,
 				)
 			}
-			if _, found := opr.Duplicated[dk]; found {
-				return errors.Errorf(
-					"cannot use a duplicated %v for %v within a proposal",
-					dk, kType,
-				)
-			}
+
 			pending[dk] = struct{}{}
 		}
 	}
 
-	for dk := range pending {
-		opr.Duplicated[dk] = struct{}{}
+	if duplicated, found, err := opr.CheckAndAddProposalDuplicateKeys(pending); err != nil {
+		return err
+	} else if found {
+		return errors.Errorf(
+			"cannot use a duplicated %v within a proposal",
+			duplicated,
+		)
 	}
-
 	return nil
 }
 
@@ -691,7 +735,7 @@ func (opr *OperationProcessor) close() {
 
 	//opr.pool = nil
 	opr.proposal = nil
-	opr.Duplicated = nil
+	opr.proposalDuplicateSet = nil
 	opr.duplicatedNewAddress = nil
 	opr.processorClosers = &sync.Map{}
 	opr.receipt = nil

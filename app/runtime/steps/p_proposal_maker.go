@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/imfact-labs/currency-model/app/runtime/contracts"
+	"github.com/imfact-labs/currency-model/operation/extras"
 	"github.com/imfact-labs/mitum2/launch"
 	"github.com/pkg/errors"
 
@@ -80,7 +81,7 @@ func proposalMakderGetOperationsFunc(pctx context.Context) (
 
 	return func(ctx context.Context, height base.Height) ([][2]util.Hash, error) {
 		policy := db.LastNetworkPolicy()
-		if policy == nil { // NOTE Usually it means empty block data
+		if policy == nil {
 			return nil, nil
 		}
 
@@ -89,14 +90,15 @@ func proposalMakderGetOperationsFunc(pctx context.Context) (
 			return nil, nil
 		}
 
-		hs, err := pool.OperationHashes(
+		hs, err := pool.OperationHashesWithSelectionFilter(
 			ctx,
 			height,
 			n,
+
+			// false: pool 후보에서 제거한다.
 			func(meta isaac.PoolOperationRecordMeta) (bool, error) {
-				// NOTE filter genesis operations
 				if !operationfilterf(meta.Hint()) {
-					return false, errors.Errorf("Not supported operation")
+					return false, errors.Errorf("not supported operation")
 				}
 
 				switch found, err := db.ExistsKnownOperation(meta.Operation()); {
@@ -114,25 +116,15 @@ func proposalMakderGetOperationsFunc(pctx context.Context) (
 				case err != nil:
 					return false, err
 				case found:
-					log.Log().Trace().Stringer("operation", meta.Fact()).Msg("already processed; in state")
+					log.Log().Trace().
+						Stringer("operation", meta.Fact()).
+						Msg("already processed; in state")
 
-					return false, nil
-				}
-
-				// NOTE if bad operation and it is failed to be processed;
-				// it can be included in next proposal; it should be
-				// excluded.
-				// NOTE if operation has not enough fact signs, it will
-				// ignored. It must be filtered for not this kind of
-				// operations.
-				switch found, err := db.ExistsInStateOperation(meta.Fact()); {
-				case err != nil:
-					return false, err
-				case found:
 					return false, nil
 				}
 
 				var expire time.Duration
+
 				switch ht := meta.Hint(); {
 				case ht.Type() == isaacoperation.SuffrageCandidateFactHint.Type(),
 					ht.Type() == isaacoperation.SuffrageJoinFactHint.Type():
@@ -147,6 +139,9 @@ func proposalMakderGetOperationsFunc(pctx context.Context) (
 
 				return true, nil
 			},
+
+			// false: 이번 proposal에서만 보류하고 pool에는 유지한다.
+			newProposalSelectionFilter(ctx, pool, log),
 		)
 		if err != nil {
 			return nil, err
@@ -154,4 +149,47 @@ func proposalMakderGetOperationsFunc(pctx context.Context) (
 
 		return hs, nil
 	}, nil
+}
+
+func newProposalSelectionFilter(
+	ctx context.Context,
+	pool *isaacdatabase.TempPool,
+	log *logging.Logging,
+) func(isaac.PoolOperationRecordMeta) (bool, error) {
+	selected := make(map[string]struct{})
+
+	return func(meta isaac.PoolOperationRecordMeta) (bool, error) {
+		op, found, err := pool.Operation(ctx, meta.Operation())
+		switch {
+		case err != nil:
+			return false, err
+		case !found:
+			return false, errors.Errorf(
+				"operation not found in pool, %q",
+				meta.Operation(),
+			)
+		}
+
+		keys, err := extras.OperationDuplicationKeys(op)
+		if err != nil {
+			return false, err
+		}
+
+		for key := range keys {
+			if _, found := selected[key]; found {
+				log.Log().Trace().
+					Stringer("operation", meta.Operation()).
+					Str("duplication_key", key).
+					Msg("operation deferred because its DeDupeKey is already selected")
+
+				return false, nil
+			}
+		}
+
+		for key := range keys {
+			selected[key] = struct{}{}
+		}
+
+		return true, nil
+	}
 }

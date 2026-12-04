@@ -961,3 +961,40 @@ func VerifyActiveContract(fact ActiveContract, getStateFunc base.GetStateFunc) b
 
 	return nil
 }
+
+func DuplicationKey(dupType types.DuplicationKeyType, key string) string {
+	return fmt.Sprintf("%s:%s", key, dupType)
+}
+
+func OperationDuplicationKeys(op base.Operation) (map[string]struct{}, error) {
+	keys := make(map[string]struct{})
+
+	add := func(keyer DeDupeKeyer) error {
+		keySet, err := keyer.DupKey()
+		if err != nil {
+			return err
+		}
+
+		for keyType, values := range keySet {
+			for _, value := range values {
+				keys[DuplicationKey(keyType, value)] = struct{}{}
+			}
+		}
+
+		return nil
+	}
+
+	if keyer, ok := op.Fact().(DeDupeKeyer); ok {
+		if err := add(keyer); err != nil {
+			return nil, err
+		}
+	}
+
+	if keyer, ok := op.(DeDupeKeyer); ok {
+		if err := add(keyer); err != nil {
+			return nil, err
+		}
+	}
+
+	return keys, nil
+}
