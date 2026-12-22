@@ -6,7 +6,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gorilla/mux"
 	"github.com/imfact-labs/currency-model/digest"
 	"github.com/imfact-labs/mitum2/base"
 	"github.com/imfact-labs/mitum2/util"
@@ -21,16 +20,9 @@ func HandleAccount(hd *Handlers, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var address base.Address
-	if a, err := base.DecodeAddress(strings.TrimSpace(mux.Vars(r)["address"]), hd.enc); err != nil {
-		HTTP2ProblemWithError(w, err, http.StatusBadRequest)
-
+	address, ok := ParseAddress(hd, w, r, "address")
+	if !ok {
 		return
-	} else if err := a.IsValid(nil); err != nil {
-		HTTP2ProblemWithError(w, err, http.StatusBadRequest)
-		return
-	} else {
-		address = a
 	}
 
 	if v, err, shared := hd.rg.Do(cachekey, func() (interface{}, error) {
@@ -115,24 +107,10 @@ func buildAccountHal(hd *Handlers, va digest.AccountValue) (Hal, error) {
 
 func HandleAccountOperations(hd *Handlers, w http.ResponseWriter, r *http.Request) {
 	defer r.Body.Close()
-	var address base.Address
-	if a, err := base.DecodeAddress(strings.TrimSpace(mux.Vars(r)["address"]), hd.enc); err != nil {
-		HTTP2ProblemWithError(
-			w,
-			newInvalidPathParameterError("address", err),
-			http.StatusBadRequest,
-		)
 
+	address, ok := ParseAddress(hd, w, r, "address")
+	if !ok {
 		return
-	} else if err := a.IsValid(nil); err != nil {
-		HTTP2ProblemWithError(
-			w,
-			newInvalidPathParameterError("address", err),
-			http.StatusBadRequest,
-		)
-		return
-	} else {
-		address = a
 	}
 
 	limit := ParseLimitQuery(r.URL.Query().Get("limit"))

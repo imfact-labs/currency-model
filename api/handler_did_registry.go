@@ -20,14 +20,13 @@ func HandleDIDDesign(hd *Handlers, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	contract, err, status := ParseRequest(w, r, "contract")
-	if err != nil {
-		HTTP2ProblemWithError(w, err, status)
+	contract, ok := ParseAddress(hd, w, r, "address")
+	if !ok {
 		return
 	}
 
 	if v, err, shared := hd.rg.Do(cacheKey, func() (interface{}, error) {
-		return handleDIDDesignInGroup(hd, contract)
+		return handleDIDDesignInGroup(hd, contract.String())
 	}); err != nil {
 		HTTP2HandleError(w, err)
 	} else {
@@ -87,9 +86,8 @@ func HandleDIDData(hd *Handlers, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	contract, err, status := ParseRequest(w, r, "contract")
-	if err != nil {
-		HTTP2ProblemWithError(w, err, status)
+	contract, ok := ParseAddress(hd, w, r, "address")
+	if !ok {
 		return
 	}
 
@@ -100,7 +98,7 @@ func HandleDIDData(hd *Handlers, w http.ResponseWriter, r *http.Request) {
 	}
 
 	if v, err, shared := hd.rg.Do(cacheKey, func() (interface{}, error) {
-		return handleDIDDataInGroup(hd, contract, key)
+		return handleDIDDataInGroup(hd, contract.String(), key)
 	}); err != nil {
 		HTTP2HandleError(w, err)
 	} else {
@@ -154,9 +152,8 @@ func (hd *Handlers) buildDIDDataHal(
 }
 
 func HandleDIDDocument(hd *Handlers, w http.ResponseWriter, r *http.Request) {
-	contract, err, status := ParseRequest(w, r, "contract")
-	if err != nil {
-		HTTP2ProblemWithError(w, err, status)
+	contract, ok := ParseAddress(hd, w, r, "address")
+	if !ok {
 		return
 	}
 
@@ -176,7 +173,7 @@ func HandleDIDDocument(hd *Handlers, w http.ResponseWriter, r *http.Request) {
 	}
 
 	if v, err, shared := hd.rg.Do(cacheKey, func() (interface{}, error) {
-		return handleDIDDocumentInGroup(hd, contract, did)
+		return handleDIDDocumentInGroup(hd, contract.String(), did)
 	}); err != nil {
 		HTTP2HandleError(w, err)
 	} else {

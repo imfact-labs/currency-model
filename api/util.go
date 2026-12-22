@@ -124,6 +124,28 @@ func ParseRequest(_ http.ResponseWriter, r *http.Request, v string) (string, err
 	return s, nil, http.StatusOK
 }
 
+func ParseAddress(
+	hd *Handlers, w http.ResponseWriter, r *http.Request, key string,
+) (base.Address, bool) {
+	v, err, status := ParseRequest(w, r, key)
+	if err != nil {
+		HTTP2ProblemWithError(w, err, status)
+		return nil, false
+	}
+
+	addr, err := base.DecodeAddress(v, hd.Encoder())
+	if err != nil {
+		HTTP2ProblemWithError(w, err, http.StatusBadRequest)
+		return nil, false
+	}
+	if err := addr.IsValid(nil); err != nil {
+		HTTP2ProblemWithError(w, err, http.StatusBadRequest)
+		return nil, false
+	}
+
+	return addr, true
+}
+
 func StringOffsetQuery(offset string) string {
 	return fmt.Sprintf("offset=%s", offset)
 }
