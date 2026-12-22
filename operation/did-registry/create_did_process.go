@@ -64,6 +64,7 @@ func (opp *CreateDIDProcessor) PreProcess(
 	fact, ok := op.Fact().(CreateDIDFact)
 	if !ok {
 		return ctx, base.NewBaseOperationProcessReasonError(
+			"%v",
 			common.ErrMPreProcess.
 				Wrap(common.ErrMTypeMismatch).
 				Errorf("expected %T, not %T", CreateDIDFact{}, op.Fact())), nil
@@ -71,17 +72,20 @@ func (opp *CreateDIDProcessor) PreProcess(
 
 	if err := fact.IsValid(nil); err != nil {
 		return ctx, base.NewBaseOperationProcessReasonError(
+			"%v",
 			common.ErrMPreProcess.
 				Errorf("%v", err)), nil
 	}
 
 	if err := state.CheckExistsState(ccstate.DesignStateKey(fact.Currency()), getStateFunc); err != nil {
 		return ctx, base.NewBaseOperationProcessReasonError(
+			"%v",
 			common.ErrMPreProcess.Wrap(common.ErrMCurrencyNF).Errorf("currency id %v", fact.Currency())), nil
 	}
 
 	if err := state.CheckExistsState(dstate.DesignStateKey(fact.Contract()), getStateFunc); err != nil {
 		return nil, base.NewBaseOperationProcessReasonError(
+			"%v",
 			common.ErrMPreProcess.
 				Wrap(common.ErrMServiceNF).Errorf("did service in contract account %v",
 				fact.Contract(),
@@ -90,6 +94,7 @@ func (opp *CreateDIDProcessor) PreProcess(
 
 	if found, _ := state.CheckNotExistsState(dstate.DataStateKey(fact.Contract(), fact.Sender().String()), getStateFunc); found {
 		return nil, base.NewBaseOperationProcessReasonError(
+			"%v",
 			common.ErrMPreProcess.
 				Wrap(common.ErrMStateE).Errorf("did data for address %v in contract account %v",
 				fact.Sender(), fact.Contract(),

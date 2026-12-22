@@ -701,12 +701,14 @@ func VerifyFeeAble(fact FeeAble, getStateFunc base.GetStateFunc) base.OperationP
 	cid, items, dSize, _ := fact.FeeBase()
 	if items < 1 {
 		return base.NewBaseOperationProcessReasonError(
+			"%v",
 			common.ErrMPreProcess.
 				Errorf("fail to get Fee Base, empty items value"))
 	}
 
 	if dSize < 1 {
 		return base.NewBaseOperationProcessReasonError(
+			"%v",
 			common.ErrMPreProcess.
 				Errorf("fail to get Fee Base, empty dataSize"))
 	}
@@ -714,8 +716,8 @@ func VerifyFeeAble(fact FeeAble, getStateFunc base.GetStateFunc) base.OperationP
 	_, err := state.ExistsCurrencyPolicy(cid, getStateFunc)
 	if err != nil {
 		return base.NewBaseOperationProcessReasonError(
-			common.ErrMPreProcess.
-				Errorf("%v", err))
+			"%v",
+			common.ErrMPreProcess.Errorf("%v", err))
 	}
 
 	return nil
@@ -734,14 +736,17 @@ func VerifyFactUser(fact FactUser, getStateFunc base.GetStateFunc) base.Operatio
 
 	if user == nil {
 		return base.NewBaseOperationProcessReasonError(
+			"%v",
 			common.ErrMPreProcess.
 				Errorf("failed to get FactUser, empty user account"))
 	}
 	if _, _, aErr, cErr := state.ExistsCAccount(user, "sender", true, false, getStateFunc); aErr != nil {
 		return base.NewBaseOperationProcessReasonError(
+			"%v",
 			common.ErrMPreProcess.Errorf("%v", aErr))
 	} else if cErr != nil {
 		return base.NewBaseOperationProcessReasonError(
+			"%v",
 			common.ErrMPreProcess.Wrap(common.ErrMCAccountNA).Errorf("%v", cErr))
 	}
 
@@ -763,32 +768,34 @@ func VerifyContractOwnerOnly(fact ContractOwnerOnly, getStateFunc base.GetStateF
 		sender := addresses[1]
 		if contract == nil {
 			return base.NewBaseOperationProcessReasonError(
+				"%v",
 				common.ErrMPreProcess.
 					Errorf("failed to get contract account, empty contract account"))
 		}
 		if sender == nil {
 			return base.NewBaseOperationProcessReasonError(
+				"%v",
 				common.ErrMPreProcess.
 					Errorf("failed to get sender, empty sender account"))
 		}
 
 		if _, cSt, aErr, cErr := state.ExistsCAccount(contract, "contract", true, true, getStateFunc); aErr != nil {
 			return base.NewBaseOperationProcessReasonError(
-				common.ErrMPreProcess.
-					Errorf("%v", aErr))
+				"%v",
+				common.ErrMPreProcess.Errorf("%v", aErr))
 		} else if cErr != nil {
 			return base.NewBaseOperationProcessReasonError(
-				common.ErrMPreProcess.
-					Errorf("%v", cErr))
+				"%v",
+				common.ErrMPreProcess.Errorf("%v", cErr))
 		} else if status, err := estate.StateContractAccountValue(cSt); err != nil {
 			return base.NewBaseOperationProcessReasonError(
+				"%v",
 				common.ErrMPreProcess.
-					Wrap(common.ErrMStateValInvalid).
-					Errorf("%v", cErr))
+					Wrap(common.ErrMStateValInvalid).Errorf("%v", cErr))
 		} else if !status.Owner().Equal(sender) {
 			return base.NewBaseOperationProcessReasonError(
-				common.ErrMPreProcess.
-					Wrap(common.ErrMAccountNAth).
+				"%v",
+				common.ErrMPreProcess.Wrap(common.ErrMAccountNAth).
 					Errorf("sender %v is not owner of contract account", sender))
 		}
 	}
@@ -811,11 +818,13 @@ func VerifyInActiveContractOwnerHandlerOnly(fact InActiveContractOwnerHandlerOnl
 
 		if contract == nil {
 			return base.NewBaseOperationProcessReasonError(
+				"%v",
 				common.ErrMPreProcess.
 					Errorf("failed to get contract account, empty contract account"))
 		}
 		if sender == nil {
 			return base.NewBaseOperationProcessReasonError(
+				"%v",
 				common.ErrMPreProcess.
 					Errorf("failed to get sender, empty sender account"))
 		}
@@ -823,30 +832,31 @@ func VerifyInActiveContractOwnerHandlerOnly(fact InActiveContractOwnerHandlerOnl
 		_, cSt, aErr, cErr := state.ExistsCAccount(contract, "contract", true, true, getStateFunc)
 		if aErr != nil {
 			return base.NewBaseOperationProcessReasonError(
-				common.ErrMPreProcess.
-					Errorf("%v", aErr))
+				"%v",
+				common.ErrMPreProcess.Errorf("%v", aErr))
 		} else if cErr != nil {
 			return base.NewBaseOperationProcessReasonError(
-				common.ErrMPreProcess.
-					Errorf("%v", cErr))
+				"%v",
+				common.ErrMPreProcess.Errorf("%v", cErr))
 		}
 
 		ca, err := estate.CheckCAAuthFromState(cSt, sender)
 		if err != nil {
 			return base.NewBaseOperationProcessReasonError(
-				common.ErrMPreProcess.
-					Errorf("%v", err))
+				"%v",
+				common.ErrMPreProcess.Errorf("%v", err))
 		}
 
 		if ca == nil {
 			return base.NewBaseOperationProcessReasonError(
+				"%v",
 				common.ErrMPreProcess.
-					Wrap(common.ErrMValueInvalid).Errorf(
-					"contract account value is nil"))
+					Wrap(common.ErrMValueInvalid).Errorf("contract account value is nil"))
 		}
 
 		if ca.IsActive() {
 			return base.NewBaseOperationProcessReasonError(
+				"%v",
 				common.ErrMPreProcess.
 					Wrap(common.ErrMServiceE).Errorf(
 					"contract account %v has already been activated", contract))
@@ -872,11 +882,13 @@ func VerifyActiveContractOwnerHandlerOnly(fact ActiveContractOwnerHandlerOnly, g
 
 		if contract == nil {
 			return base.NewBaseOperationProcessReasonError(
+				"%v",
 				common.ErrMPreProcess.
 					Errorf("failed to get contract account, empty contract account"))
 		}
 		if sender == nil {
 			return base.NewBaseOperationProcessReasonError(
+				"%v",
 				common.ErrMPreProcess.
 					Errorf("failed to get sender, empty sender account"))
 		}
@@ -884,30 +896,31 @@ func VerifyActiveContractOwnerHandlerOnly(fact ActiveContractOwnerHandlerOnly, g
 		_, cSt, aErr, cErr := state.ExistsCAccount(contract, "contract", true, true, getStateFunc)
 		if aErr != nil {
 			return base.NewBaseOperationProcessReasonError(
-				common.ErrMPreProcess.
-					Errorf("%v", aErr))
+				"%v",
+				common.ErrMPreProcess.Errorf("%v", aErr))
 		} else if cErr != nil {
 			return base.NewBaseOperationProcessReasonError(
-				common.ErrMPreProcess.
-					Errorf("%v", cErr))
+				"%v",
+				common.ErrMPreProcess.Errorf("%v", cErr))
 		}
 
 		ca, err := estate.CheckCAAuthFromState(cSt, sender)
 		if err != nil {
 			return base.NewBaseOperationProcessReasonError(
-				common.ErrMPreProcess.
-					Errorf("%v", err))
+				"%v",
+				common.ErrMPreProcess.Errorf("%v", err))
 		}
 
 		if ca == nil {
 			return base.NewBaseOperationProcessReasonError(
+				"%v",
 				common.ErrMPreProcess.
-					Wrap(common.ErrMValueInvalid).Errorf(
-					"contract account value is nil"))
+					Wrap(common.ErrMValueInvalid).Errorf("contract account value is nil"))
 		}
 
 		if !ca.IsActive() {
 			return base.NewBaseOperationProcessReasonError(
+				"%v",
 				common.ErrMPreProcess.
 					Wrap(common.ErrMServiceNF).Errorf(
 					"contract account %v has not been activated", contract))
@@ -929,6 +942,7 @@ func VerifyActiveContract(fact ActiveContract, getStateFunc base.GetStateFunc) b
 	for _, contract := range fact.ActiveContract() {
 		if contract == nil {
 			return base.NewBaseOperationProcessReasonError(
+				"%v",
 				common.ErrMPreProcess.
 					Errorf("failed to get contract account, empty contract account"))
 		}
@@ -936,23 +950,24 @@ func VerifyActiveContract(fact ActiveContract, getStateFunc base.GetStateFunc) b
 		_, cSt, aErr, cErr := state.ExistsCAccount(contract, "contract", true, true, getStateFunc)
 		if aErr != nil {
 			return base.NewBaseOperationProcessReasonError(
-				common.ErrMPreProcess.
-					Errorf("%v", aErr))
+				"%v",
+				common.ErrMPreProcess.Errorf("%v", aErr))
 		} else if cErr != nil {
 			return base.NewBaseOperationProcessReasonError(
-				common.ErrMPreProcess.
-					Errorf("%v", cErr))
+				"%v",
+				common.ErrMPreProcess.Errorf("%v", cErr))
 		}
 
 		ca, err := estate.LoadCAStateValue(cSt)
 		if err != nil {
 			return base.NewBaseOperationProcessReasonError(
-				common.ErrMPreProcess.
-					Errorf("%v", err))
+				"%v",
+				common.ErrMPreProcess.Errorf("%v", err))
 		}
 
 		if !ca.IsActive() {
 			return base.NewBaseOperationProcessReasonError(
+				"%v",
 				common.ErrMPreProcess.
 					Wrap(common.ErrMServiceNF).Errorf(
 					"contract account %v has not been activated", contract))

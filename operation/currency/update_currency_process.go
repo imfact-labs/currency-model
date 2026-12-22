@@ -3,8 +3,9 @@ package currency
 import (
 	"context"
 	"fmt"
-	"github.com/imfact-labs/currency-model/common"
 	"sync"
+
+	"github.com/imfact-labs/currency-model/common"
 
 	"github.com/imfact-labs/currency-model/state"
 	ccstate "github.com/imfact-labs/currency-model/state/currency"
@@ -41,12 +42,12 @@ func NewUpdateCurrencyProcessor(threshold base.Threshold) types.GetNewProcessor 
 		newPreProcessConstraintFunc base.NewOperationProcessorProcessFunc,
 		newProcessConstraintFunc base.NewOperationProcessorProcessFunc,
 	) (base.OperationProcessor, error) {
-		e := util.StringError("create new UpdateCurrencyProcessor")
+		e := util.StringError("%s", fmt.Sprintf("create new %T", &UpdateCurrencyProcessor{}))
 
 		nopp := updateCurrencyProcessorPool.Get()
 		opp, ok := nopp.(*UpdateCurrencyProcessor)
 		if !ok {
-			return nil, e.Wrap(errors.Errorf("expected %T, not %T", &UpdateCurrencyProcessor{}, nopp))
+			return nil, e.Wrap(common.ErrTypeMismatch.Errorf("expected %T, not %T", &UpdateCurrencyProcessor{}, nopp))
 		}
 
 		b, err := base.NewBaseOperationProcessor(
@@ -84,35 +85,41 @@ func (opp *UpdateCurrencyProcessor) PreProcess(
 	nop, ok := op.(UpdateCurrency)
 	if !ok {
 		return ctx, base.NewBaseOperationProcessReasonError(
+			"%v",
 			common.ErrMPreProcess.Wrap(common.ErrMTypeMismatch).Errorf("expected %T, not %T", UpdateCurrency{}, op)), nil
 	}
 
 	if err := base.CheckFactSignsBySuffrage(opp.suffrage, opp.threshold, nop.NodeSigns()); err != nil {
 		return ctx, base.NewBaseOperationProcessReasonError(
+			"%v",
 			common.ErrMPreProcess.Wrap(common.ErrMSignInvalid).Errorf("%v", common.ErrSignNE)), nil
 	}
 
 	fact, ok := op.Fact().(UpdateCurrencyFact)
 	if !ok {
 		return ctx, base.NewBaseOperationProcessReasonError(
+			"%v",
 			common.ErrMPreProcess.Wrap(common.ErrMTypeMismatch).Errorf("expected UpdateCurrencyFact, not %T", op.Fact())), nil
 	}
 
 	err := state.CheckExistsState(ccstate.DesignStateKey(fact.Currency()), getStateFunc)
 	if err != nil {
 		return ctx, base.NewBaseOperationProcessReasonError(
+			"%v",
 			common.ErrMPreProcess.Wrap(common.ErrMCurrencyNF).Errorf("currency id %q", fact.Currency())), nil
 	}
 
 	if receiver := fact.Policy().Feeer().Receiver(); receiver != nil {
 		if _, err := state.ExistsAccount(receiver, "feeer receiver", true, getStateFunc); err != nil {
 			return ctx, base.NewBaseOperationProcessReasonError(
+				"%v",
 				common.ErrMPreProcess.Errorf("%v", err)), nil
 		}
 	}
 
 	if err := state.CheckExistsState(ccstate.DesignStateKey(fact.Currency()), getStateFunc); err != nil {
 		return ctx, nil, base.NewBaseOperationProcessReasonError(
+			"%v",
 			common.ErrMPreProcess.Wrap(common.ErrMCurrencyNF).Errorf("currency id %q", fact.Currency()))
 	}
 
@@ -130,7 +137,8 @@ func (opp *UpdateCurrencyProcessor) Process(
 
 	sts := make([]base.StateMergeValue, 1)
 
-	st, err := state.ExistsState(ccstate.DesignStateKey(fact.Currency()), fmt.Sprintf("currency design, %v", fact.Currency()), getStateFunc)
+	st, err := state.ExistsState(
+		ccstate.DesignStateKey(fact.Currency()), fmt.Sprintf("currency design, %v", fact.Currency()), getStateFunc)
 	if err != nil {
 		return nil, base.NewBaseOperationProcessReasonError("check existence of currency id %q; %w", fact.Currency(), err), nil
 	}

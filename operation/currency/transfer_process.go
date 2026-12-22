@@ -139,6 +139,7 @@ func (opp *TransferProcessor) PreProcess(
 	fact, ok := op.Fact().(TransferFact)
 	if !ok {
 		return ctx, base.NewBaseOperationProcessReasonError(
+			"%v",
 			common.ErrMPreProcess.Wrap(common.ErrMTypeMismatch).Errorf("expected %T, not %T", TransferFact{}, op.Fact()),
 		), nil
 	}
@@ -161,6 +162,7 @@ func (opp *TransferProcessor) PreProcess(
 			t, ok := tip.(*TransferItemProcessor)
 			if !ok {
 				err := base.NewBaseOperationProcessReasonError(
+					"%v",
 					common.ErrMPreProcess.Wrap(
 						common.ErrMTypeMismatch).Errorf("expected %T, not %T", &TransferItemProcessor{}, tip))
 				errChan <- &err
@@ -171,7 +173,9 @@ func (opp *TransferProcessor) PreProcess(
 			t.item = item
 
 			if err := t.PreProcess(ctx, op, getStateFunc); err != nil {
-				err := base.NewBaseOperationProcessReasonError(common.ErrMPreProcess.Errorf("%v", err))
+				err := base.NewBaseOperationProcessReasonError(
+					"%v",
+					common.ErrMPreProcess.Errorf("%v", err))
 				errChan <- &err
 				return
 			}
@@ -192,6 +196,7 @@ func (opp *TransferProcessor) PreProcess(
 	for cid := range currencyID {
 		if err := state.CheckExistsState(currency.BalanceStateKey(fact.Sender(), cid), getStateFunc); err != nil {
 			return nil, base.NewBaseOperationProcessReasonError(
+					"%v",
 					common.ErrMStateNF.Errorf("balance of currency, %v of account, %v", cid, fact.Sender())),
 				nil
 		}
@@ -260,7 +265,7 @@ func (opp *TransferProcessor) Process( // nolint:dupl
 	for i := range fact.items {
 		items[i] = fact.items[i]
 	}
-	
+
 	totalAmounts, err := PrepareSenderTotalAmounts(fact.Sender(), items, getStateFunc)
 	if err != nil {
 		return nil, base.NewBaseOperationProcessReasonError("%w", err), nil

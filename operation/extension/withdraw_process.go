@@ -141,6 +141,7 @@ func (opp *WithdrawProcessor) PreProcess(
 	fact, ok := op.Fact().(WithdrawFact)
 	if !ok {
 		return ctx, base.NewBaseOperationProcessReasonError(
+			"%v",
 			common.ErrMPreProcess.
 				Wrap(common.ErrMTypeMismatch).
 				Errorf("expected %T, not %T", WithdrawFact{}, op.Fact())), nil
@@ -151,6 +152,7 @@ func (opp *WithdrawProcessor) PreProcess(
 		c, ok := cip.(*WithdrawItemProcessor)
 		if !ok {
 			return nil, base.NewBaseOperationProcessReasonError(
+				"%v",
 				common.ErrMPreProcess.
 					Wrap(common.ErrMTypeMismatch).
 					Errorf("expected %T, not %T", WithdrawItemProcessor{}, cip)), nil
@@ -162,6 +164,7 @@ func (opp *WithdrawProcessor) PreProcess(
 
 		if err := c.PreProcess(ctx, op, getStateFunc); err != nil {
 			return nil, base.NewBaseOperationProcessReasonError(
+				"%v",
 				common.ErrMPreProcess.
 					Errorf("%v", err)), nil
 		}

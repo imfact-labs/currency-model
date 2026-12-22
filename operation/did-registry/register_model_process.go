@@ -61,6 +61,7 @@ func (opp *RegisterModelProcessor) PreProcess(
 	fact, ok := op.Fact().(RegisterModelFact)
 	if !ok {
 		return ctx, base.NewBaseOperationProcessReasonError(
+			"%v",
 			common.ErrMPreProcess.
 				Wrap(common.ErrMTypeMismatch).
 				Errorf("expected %T, not %T", RegisterModelFact{}, op.Fact())), nil
@@ -68,17 +69,20 @@ func (opp *RegisterModelProcessor) PreProcess(
 
 	if err := fact.IsValid(nil); err != nil {
 		return ctx, base.NewBaseOperationProcessReasonError(
+			"%v",
 			common.ErrMPreProcess.
 				Errorf("%v", err)), nil
 	}
 
 	if err := state.CheckExistsState(ccstate.DesignStateKey(fact.Currency()), getStateFunc); err != nil {
 		return ctx, base.NewBaseOperationProcessReasonError(
+			"%v",
 			common.ErrMPreProcess.Wrap(common.ErrMCurrencyNF).Errorf("currency id, %v", fact.Currency())), nil
 	}
 
 	if found, _ := state.CheckNotExistsState(dstate.DesignStateKey(fact.Contract()), getStateFunc); found {
 		return ctx, base.NewBaseOperationProcessReasonError(
+			"%v",
 			common.ErrMPreProcess.
 				Wrap(common.ErrMServiceE).Errorf("did service for contract account %v",
 				fact.Contract(),

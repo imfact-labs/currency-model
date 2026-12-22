@@ -63,6 +63,7 @@ func (opp *UpdateDIDDocumentProcessor) PreProcess(
 	fact, ok := op.Fact().(UpdateDIDDocumentFact)
 	if !ok {
 		return ctx, base.NewBaseOperationProcessReasonError(
+			"%v",
 			common.ErrMPreProcess.
 				Wrap(common.ErrMTypeMismatch).
 				Errorf("expected %T, not %T", UpdateDIDDocumentFact{}, op.Fact())), nil
@@ -70,17 +71,20 @@ func (opp *UpdateDIDDocumentProcessor) PreProcess(
 
 	if err := fact.IsValid(nil); err != nil {
 		return ctx, base.NewBaseOperationProcessReasonError(
+			"%v",
 			common.ErrMPreProcess.
 				Errorf("%v", err)), nil
 	}
 
 	if err := state.CheckExistsState(ccstate.DesignStateKey(fact.Currency()), getStateFunc); err != nil {
 		return ctx, base.NewBaseOperationProcessReasonError(
+			"%v",
 			common.ErrMPreProcess.Wrap(common.ErrMCurrencyNF).Errorf("currency id %v", fact.Currency())), nil
 	}
 
 	if err := state.CheckExistsState(dstate.DesignStateKey(fact.Contract()), getStateFunc); err != nil {
 		return nil, base.NewBaseOperationProcessReasonError(
+			"%v",
 			common.ErrMPreProcess.
 				Wrap(common.ErrMServiceNF).Errorf("DID service for contract account %v",
 				fact.Contract(),
@@ -90,6 +94,7 @@ func (opp *UpdateDIDDocumentProcessor) PreProcess(
 	_, id, err := types.ParseDIDScheme(fact.DID())
 	if err != nil {
 		return nil, base.NewBaseOperationProcessReasonError(
+			"%v",
 			common.ErrMPreProcess.
 				Wrap(common.ErrMValueInvalid).Errorf("invalid DID scheme, %v",
 				fact.DID(),
@@ -98,12 +103,14 @@ func (opp *UpdateDIDDocumentProcessor) PreProcess(
 
 	if st, err := state.ExistsState(dstate.DataStateKey(fact.Contract(), id), "did data", getStateFunc); err != nil {
 		return nil, base.NewBaseOperationProcessReasonError(
+			"%v",
 			common.ErrMPreProcess.
 				Wrap(common.ErrMStateNF).Errorf("DID Data for DID %v in contract account %v", fact.DID(),
 				fact.Contract(),
 			)), nil
 	} else if d, err := dstate.GetDataFromState(st); err != nil {
 		return nil, base.NewBaseOperationProcessReasonError(
+			"%v",
 			common.ErrMPreProcess.
 				Wrap(common.ErrMStateValInvalid).Errorf(
 				"DID Data for DID %v in contract account %v", fact.DID(),
@@ -111,6 +118,7 @@ func (opp *UpdateDIDDocumentProcessor) PreProcess(
 			)), nil
 	} else if !d.Address().Equal(fact.Sender()) {
 		return nil, base.NewBaseOperationProcessReasonError(
+			"%v",
 			common.ErrMPreProcess.
 				Wrap(common.ErrMStateValInvalid).Errorf(
 				"sender %v not matched with DID account address for DID %v in contract account %v", fact.Sender(), fact.DID(), fact.Contract(),
@@ -119,6 +127,7 @@ func (opp *UpdateDIDDocumentProcessor) PreProcess(
 
 	if _, err := state.ExistsState(dstate.DocumentStateKey(fact.Contract(), fact.DID()), "did document", getStateFunc); err != nil {
 		return nil, base.NewBaseOperationProcessReasonError(
+			"%v",
 			common.ErrMPreProcess.
 				Wrap(common.ErrMStateNF).Errorf("DID document for DID %v in contract account %v", fact.DID(),
 				fact.Contract(),

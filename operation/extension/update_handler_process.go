@@ -66,6 +66,7 @@ func (opp *UpdateHandlerProcessor) PreProcess(
 	fact, ok := op.Fact().(UpdateHandlerFact)
 	if !ok {
 		return ctx, base.NewBaseOperationProcessReasonError(
+			"%v",
 			common.ErrMPreProcess.
 				Wrap(common.ErrMTypeMismatch).
 				Errorf("expected UpdateHandlerFact, not %T", op.Fact())), nil
@@ -75,6 +76,7 @@ func (opp *UpdateHandlerProcessor) PreProcess(
 		if _, _, _, cErr := state.ExistsCAccount(
 			fact.Handlers()[i], "handler", true, false, getStateFunc); cErr != nil {
 			return ctx, base.NewBaseOperationProcessReasonError(
+				"%v",
 				common.ErrMPreProcess.
 					Wrap(common.ErrMCAccountNA).
 					Errorf("%v: handler %v is contract account", cErr, fact.Handlers()[i])), nil

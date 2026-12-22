@@ -75,6 +75,7 @@ func (opp *MintProcessor) PreProcess(
 	if !ok {
 		return ctx,
 			base.NewBaseOperationProcessReasonError(
+				"%v",
 				common.ErrMPreProcess.
 					Wrap(common.ErrMTypeMismatch).
 					Errorf("expected %T, not %T", Mint{}, op),
@@ -86,6 +87,7 @@ func (opp *MintProcessor) PreProcess(
 	if !ok {
 		return ctx,
 			base.NewBaseOperationProcessReasonError(
+				"%v",
 				common.ErrMPreProcess.
 					Wrap(common.ErrMTypeMismatch).
 					Errorf("expected %T, not %T", MintFact{}, op.Fact()),
@@ -96,6 +98,7 @@ func (opp *MintProcessor) PreProcess(
 	if err := base.CheckFactSignsBySuffrage(opp.suffrage, opp.threshold, nop.NodeSigns()); err != nil {
 		return ctx,
 			base.NewBaseOperationProcessReasonError(
+				"%v",
 				common.ErrMPreProcess.
 					Wrap(common.ErrMSignInvalid).
 					Errorf("%v", common.ErrSignNE),
@@ -105,6 +108,7 @@ func (opp *MintProcessor) PreProcess(
 	_, err := state.ExistsCurrencyPolicy(fact.Amount().Currency(), getStateFunc)
 	if err != nil {
 		return ctx, base.NewBaseOperationProcessReasonError(
+			"%v",
 			common.ErrMPreProcess.
 				Errorf("%v", err),
 		), nil
@@ -113,6 +117,7 @@ func (opp *MintProcessor) PreProcess(
 	if _, _, _, cErr := state.ExistsCAccount(
 		fact.Receiver(), "receiver", true, false, getStateFunc); cErr != nil {
 		return ctx, base.NewBaseOperationProcessReasonError(
+			"%v",
 			common.ErrMPreProcess.Wrap(common.ErrMCAccountNA).Errorf("%v: receiver %v is contract account", cErr, fact.Receiver())), nil
 	}
 

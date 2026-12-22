@@ -195,6 +195,7 @@ func (opp *CreateContractAccountProcessor) PreProcess(
 	fact, ok := op.Fact().(CreateContractAccountFact)
 	if !ok {
 		return ctx, base.NewBaseOperationProcessReasonError(
+			"%v",
 			common.ErrMPreProcess.
 				Wrap(common.ErrMTypeMismatch).
 				Errorf("expected CreateContractAccountFact, not %T", op.Fact())), nil
@@ -218,9 +219,11 @@ func (opp *CreateContractAccountProcessor) PreProcess(
 			cip := createContractAccountItemProcessorPool.Get()
 			c, ok := cip.(*CreateContractAccountItemProcessor)
 			if !ok {
-				err := base.NewBaseOperationProcessReasonError(common.ErrMPreProcess.
-					Wrap(common.ErrMTypeMismatch).
-					Errorf("expected CreateContractAccountItemProcessor, not %T", cip))
+				err := base.NewBaseOperationProcessReasonError(
+					"%v",
+					common.ErrMPreProcess.
+						Wrap(common.ErrMTypeMismatch).
+						Errorf("expected CreateContractAccountItemProcessor, not %T", cip))
 				errChan <- &err
 				return
 			}
@@ -230,8 +233,9 @@ func (opp *CreateContractAccountProcessor) PreProcess(
 			c.sender = fact.Sender()
 
 			if err := c.PreProcess(ctx, op, getStateFunc); err != nil {
-				err := base.NewBaseOperationProcessReasonError(common.ErrMPreProcess.
-					Errorf("%v", err))
+				err := base.NewBaseOperationProcessReasonError(
+					"%v",
+					common.ErrMPreProcess.Errorf("%v", err))
 				errChan <- &err
 				return
 			}
@@ -253,6 +257,7 @@ func (opp *CreateContractAccountProcessor) PreProcess(
 	for cid := range currencyID {
 		if err := state.CheckExistsState(ccstate.BalanceStateKey(fact.Sender(), cid), getStateFunc); err != nil {
 			return nil, base.NewBaseOperationProcessReasonError(
+					"%v",
 					common.ErrMStateNF.Errorf("balance of currency, %v of account, %v", cid, fact.Sender())),
 				nil
 		}

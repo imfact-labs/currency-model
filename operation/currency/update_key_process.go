@@ -63,23 +63,29 @@ func (opp *UpdateKeyProcessor) PreProcess(
 	fact, ok := op.Fact().(UpdateKeyFact)
 	if !ok {
 		return ctx, base.NewBaseOperationProcessReasonError(
+			"%v",
 			common.ErrMPreProcess.Wrap(common.ErrMTypeMismatch).Errorf("expected %T, not %T", UpdateKeyFact{}, op.Fact())), nil
 	}
 
 	if aState, _, aErr, cErr := state.ExistsCAccount(fact.Sender(), "sender", true, false, getStateFunc); aErr != nil {
 		return ctx, base.NewBaseOperationProcessReasonError(
+			"%v",
 			common.ErrMPreProcess.Errorf("%v", aErr)), nil
 	} else if cErr != nil {
 		return ctx, base.NewBaseOperationProcessReasonError(
+			"%v",
 			common.ErrMPreProcess.Wrap(common.ErrMCAccountNA).Errorf("%v", cErr)), nil
 	} else if ac, err := currency.LoadAccountStateValue(aState); err != nil {
 		return ctx, base.NewBaseOperationProcessReasonError(
+			"%v",
 			common.ErrMPreProcess.Wrap(common.ErrMStateValInvalid).Errorf("%v: sender %v", err, fact.Sender())), nil
 	} else if _, ok := ac.Keys().(types.NilAccountKeys); ok {
 		return ctx, base.NewBaseOperationProcessReasonError(
+			"%v",
 			common.ErrMPreProcess.Wrap(common.ErrMValueInvalid).Errorf("sender %v must be multi-sig account", fact.Sender())), nil
 	} else if ac.Keys().Equal(fact.Keys()) {
 		return ctx, base.NewBaseOperationProcessReasonError(
+			"%v",
 			common.ErrMPreProcess.Wrap(common.ErrMValueInvalid).Errorf("sender keys is same with keys to update, keys hash %v", fact.keys.Hash())), nil
 	}
 

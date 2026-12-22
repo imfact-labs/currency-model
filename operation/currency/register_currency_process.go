@@ -2,8 +2,9 @@ package currency
 
 import (
 	"context"
-	"github.com/imfact-labs/currency-model/common"
 	"sync"
+
+	"github.com/imfact-labs/currency-model/common"
 
 	"github.com/imfact-labs/currency-model/state"
 	"github.com/imfact-labs/currency-model/state/currency"
@@ -83,17 +84,20 @@ func (opp *RegisterCurrencyProcessor) PreProcess(
 	nop, ok := op.(RegisterCurrency)
 	if !ok {
 		return ctx, base.NewBaseOperationProcessReasonError(
+			"%v",
 			common.ErrMPreProcess.Wrap(common.ErrMTypeMismatch).Errorf("expected RegisterCurrency, not %T", op)), nil
 	}
 
 	if err := base.CheckFactSignsBySuffrage(opp.suffrage, opp.threshold, nop.NodeSigns()); err != nil {
 		return ctx, base.NewBaseOperationProcessReasonError(
+			"%v",
 			common.ErrMPreProcess.Wrap(common.ErrMSignInvalid).Errorf("%v", common.ErrSignNE)), nil
 	}
 
 	fact, ok := op.Fact().(RegisterCurrencyFact)
 	if !ok {
 		return ctx, base.NewBaseOperationProcessReasonError(
+			"%v",
 			common.ErrMPreProcess.Wrap(common.ErrMTypeMismatch).Errorf("expected RegisterCurrencyFact, not %T", op.Fact())), nil
 	}
 
@@ -106,17 +110,20 @@ func (opp *RegisterCurrencyProcessor) PreProcess(
 	)
 	if err != nil {
 		return ctx, base.NewBaseOperationProcessReasonError(
+			"%v",
 			common.ErrMPreProcess.Wrap(common.ErrMCurrencyE).Errorf("currency id %q", design.Currency())), nil
 	}
 
 	if _, err := state.ExistsAccount(design.GenesisAccount(), "genesis account", true, getStateFunc); err != nil {
 		return ctx, base.NewBaseOperationProcessReasonError(
+			"%v",
 			common.ErrMPreProcess.Errorf("%v", err)), nil
 	}
 
 	if receiver := design.Policy().Feeer().Receiver(); receiver != nil {
 		if _, err := state.ExistsAccount(receiver, "feeer receiver", true, getStateFunc); err != nil {
 			return ctx, base.NewBaseOperationProcessReasonError(
+				"%v",
 				common.ErrMPreProcess.Errorf("%v", err)), nil
 		}
 	}
@@ -126,6 +133,7 @@ func (opp *RegisterCurrencyProcessor) PreProcess(
 		return ctx, nil, err
 	case found:
 		return ctx, nil, base.NewBaseOperationProcessReasonError(
+			"%v",
 			common.ErrMPreProcess.Wrap(common.ErrMCurrencyE).Errorf("currency id %q already registered", design.Currency()))
 	default:
 	}
@@ -133,9 +141,11 @@ func (opp *RegisterCurrencyProcessor) PreProcess(
 	switch _, found, err := getStateFunc(currency.BalanceStateKey(design.GenesisAccount(), design.Currency())); {
 	case err != nil:
 		return ctx, base.NewBaseOperationProcessReasonError(
+			"%v",
 			common.ErrMPreProcess.Wrap(common.ErrMAccountNF).Errorf("genesis account %v", design.GenesisAccount())), nil
 	case found:
 		return ctx, nil, base.NewBaseOperationProcessReasonError(
+			"%v",
 			common.ErrMPreProcess.Wrap(common.ErrMCurrencyE).Errorf("currency id %q already registered", design.Currency()))
 	default:
 	}

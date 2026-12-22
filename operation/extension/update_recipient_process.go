@@ -66,6 +66,7 @@ func (opp *UpdateRecipientProcessor) PreProcess(
 	fact, ok := op.Fact().(UpdateRecipientFact)
 	if !ok {
 		return ctx, base.NewBaseOperationProcessReasonError(
+			"%v",
 			common.ErrMPreProcess.
 				Wrap(common.ErrMTypeMismatch).
 				Errorf("expected UpdateRecipientFact, not %T", op.Fact())), nil
@@ -75,6 +76,7 @@ func (opp *UpdateRecipientProcessor) PreProcess(
 		if _, _, _, cErr := state.ExistsCAccount(
 			fact.Recipients()[i], "recipient", true, false, getStateFunc); cErr != nil {
 			return ctx, base.NewBaseOperationProcessReasonError(
+				"%v",
 				common.ErrMPreProcess.
 					Wrap(common.ErrMCAccountNA).
 					Errorf("%v", cErr)), nil

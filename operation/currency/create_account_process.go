@@ -171,6 +171,7 @@ func (opp *CreateAccountProcessor) PreProcess(
 	if !ok {
 		return ctx,
 			base.NewBaseOperationProcessReasonError(
+				"%v",
 				common.ErrMPreProcess.
 					Wrap(common.ErrMTypeMismatch).
 					Errorf("expected %T, not %T", CreateAccountFact{}, op.Fact()),
@@ -191,6 +192,7 @@ func (opp *CreateAccountProcessor) PreProcess(
 		c, ok := cip.(*CreateAccountItemProcessor)
 		if !ok {
 			return nil, base.NewBaseOperationProcessReasonError(
+				"%v",
 				common.ErrMPreProcess.
 					Wrap(common.ErrMTypeMismatch).
 					Errorf("expected %T, not %T", &CreateAccountItemProcessor{}, cip),
@@ -202,6 +204,7 @@ func (opp *CreateAccountProcessor) PreProcess(
 
 		if err := c.PreProcess(ctx, op, getStateFunc); err != nil {
 			return nil, base.NewBaseOperationProcessReasonError(
+				"%v",
 				common.ErrMPreProcess.Errorf("%v", err)), nil
 		}
 
@@ -211,6 +214,7 @@ func (opp *CreateAccountProcessor) PreProcess(
 	for cid := range currencyID {
 		if err := state.CheckExistsState(currency.BalanceStateKey(fact.Sender(), cid), getStateFunc); err != nil {
 			return nil, base.NewBaseOperationProcessReasonError(
+					"%v",
 					common.ErrMStateNF.Errorf("balance of currency, %v of account, %v", cid, fact.Sender())),
 				nil
 		}
