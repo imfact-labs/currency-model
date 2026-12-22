@@ -22,6 +22,8 @@ func SetHandlers(hd *Handlers, digest bool) {
 		Methods(http.MethodOptions, http.MethodPost)
 	_ = hd.SetHandler(HandlerPathQueueSend, HandleQueueSend, false, postQueue, postQueue).
 		Methods(http.MethodOptions, http.MethodPost)
+	_ = hd.SetHandler(HandlerPathMemberlist, HandleMemberlist, true, get, get).
+		Methods(http.MethodGet)
 
 	if digest {
 		_ = hd.SetHandler(HandlerPathCurrencies, HandleCurrencies, true, get, get).

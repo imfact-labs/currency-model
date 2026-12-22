@@ -51,6 +51,8 @@ func SetHandlers(hd *Handlers, digest bool) {
 		Methods(http.MethodOptions, "GET")
 	_ = hd.SetHandler(HandlerPathPProfBlock, HandlePProfBlock, true, get, get).
 		Methods(http.MethodOptions, "GET")
+	_ = hd.SetHandler(HandlerPathMemberlist, HandleMemberlist, true, get, get).
+		Methods(http.MethodGet)
 
 	if digest {
 		_ = hd.SetHandler(HandlerPathCurrencies, HandleCurrencies, true, get, get).

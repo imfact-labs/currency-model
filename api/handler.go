@@ -58,6 +58,7 @@ var (
 	HandlerPathOperationBuild             = `/builder/operation`
 	HandlerPathSend                       = `/builder/send`
 	HandlerPathQueueSend                  = `/builder/send/queue`
+	HandlerPathMemberlist                 = `/memberlist`
 	HandelrPathEventOperation             = `/event/operation/{hash:(?i)[0-9a-z][0-9a-z]+}`
 	HandelrPathEventAccount               = `/event/account/{address:(?i)` + types.REStringAddressString + `}`
 	HandlerPathEventContract              = `/event/contract/{address:(?i)` + types.REStringAddressString + `}`
