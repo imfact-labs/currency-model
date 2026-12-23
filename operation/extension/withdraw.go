@@ -183,6 +183,8 @@ func (fact WithdrawFact) ContractOwnerOnly() [][2]base.Address {
 
 func (fact WithdrawFact) DupKey() (map[types.DuplicationKeyType][]string, error) {
 	r := make(map[types.DuplicationKeyType][]string)
+	r[extras.DuplicationKeyTypeSender] = []string{fmt.Sprintf("%s:%s", fact.sender.String(), fact.currency.String())}
+
 	for _, item := range fact.items {
 		r[extras.DuplicationKeyTypeContractWithdraw] = append(
 			r[extras.DuplicationKeyTypeContractWithdraw],

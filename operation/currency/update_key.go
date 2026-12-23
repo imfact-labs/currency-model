@@ -1,6 +1,8 @@
 package currency
 
 import (
+	"fmt"
+
 	"github.com/imfact-labs/currency-model/common"
 	"github.com/imfact-labs/currency-model/operation/extras"
 	"github.com/imfact-labs/currency-model/types"
@@ -118,6 +120,13 @@ func (fact UpdateKeyFact) FeePayer() base.Address {
 
 func (fact UpdateKeyFact) FactUser() base.Address {
 	return fact.sender
+}
+
+func (fact UpdateKeyFact) DupKey() (map[types.DuplicationKeyType][]string, error) {
+	r := make(map[types.DuplicationKeyType][]string)
+	r[extras.DuplicationKeyTypeSender] = []string{fmt.Sprintf("%s:%s", fact.sender.String(), fact.currency.String())}
+
+	return r, nil
 }
 
 type UpdateKey struct {

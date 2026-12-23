@@ -1,6 +1,8 @@
 package extension
 
 import (
+	"fmt"
+
 	"github.com/imfact-labs/currency-model/common"
 	"github.com/imfact-labs/currency-model/operation/extras"
 	"github.com/imfact-labs/currency-model/types"
@@ -154,6 +156,7 @@ func (fact UpdateHandlerFact) ContractOwnerOnly() [][2]base.Address {
 
 func (fact UpdateHandlerFact) DupKey() (map[types.DuplicationKeyType][]string, error) {
 	r := make(map[types.DuplicationKeyType][]string)
+	r[extras.DuplicationKeyTypeSender] = []string{fmt.Sprintf("%s:%s", fact.sender.String(), fact.currency.String())}
 	r[extras.DuplicationKeyTypeContractStatus] = []string{fact.Contract().String()}
 
 	return r, nil
