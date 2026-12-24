@@ -3,6 +3,7 @@ package extras
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 
 	"github.com/btcsuite/btcutil/base58"
 	"github.com/imfact-labs/currency-model/common"
@@ -653,6 +654,16 @@ func AddOperationFeePayerDupKeys(
 		return errors.Errorf("nil dup key map")
 	}
 
+	if factKeyer, ok := op.Fact().(DeDupeKeyer); ok {
+		factKeys, err := factKeyer.DupKey()
+		if err != nil {
+			return err
+		}
+		for k, v := range factKeys {
+			AddDupKey(r, k, v...)
+		}
+	}
+
 	payer, feePayerType, cid, err := FetchFeePayerHelper(op)
 	if err != nil {
 		return err
@@ -661,13 +672,17 @@ func AddOperationFeePayerDupKeys(
 	key := fmt.Sprintf("%s:%s", payer.String(), cid.String())
 
 	switch feePayerType {
-	case FeePayerNone, FeePayerSender:
+	case FeePayerNone:
 		return nil
-	case FeePayerOpSender:
-		AddDupKey(r, DuplicationKeyTypeSender, key)
+	case FeePayerSender, FeePayerOpSender:
+		if !hasDupKey(r, DuplicationKeyTypeSender, key) {
+			AddDupKey(r, DuplicationKeyTypeSender, key)
+		}
 		return nil
 	case FeePayerProxyPayer:
-		AddDupKey(r, DuplicationKeyTypeContractWithdraw, key)
+		if !hasDupKey(r, DuplicationKeyTypeContractWithdraw, key) {
+			AddDupKey(r, DuplicationKeyTypeContractWithdraw, key)
+		}
 		return nil
 	default:
 		return errors.Errorf("unknown FeePayerType, %v", feePayerType)
@@ -680,6 +695,13 @@ func AddDupKey(
 	values ...string,
 ) {
 	r[t] = append(r[t], values...)
+}
+
+func hasDupKey(r map[types.DuplicationKeyType][]string,
+	t types.DuplicationKeyType,
+	value string,
+) bool {
+	return slices.Contains(r[t], value)
 }
 
 // FeeAble is an interface type for fee calculation. Operations than requires fee must implement this interface.
@@ -999,13 +1021,11 @@ func OperationDuplicationKeys(op base.Operation) (map[string]struct{}, error) {
 		return nil
 	}
 
-	if keyer, ok := op.Fact().(DeDupeKeyer); ok {
+	if keyer, ok := op.(DeDupeKeyer); ok {
 		if err := add(keyer); err != nil {
 			return nil, err
 		}
-	}
-
-	if keyer, ok := op.(DeDupeKeyer); ok {
+	} else if keyer, ok := op.Fact().(DeDupeKeyer); ok {
 		if err := add(keyer); err != nil {
 			return nil, err
 		}

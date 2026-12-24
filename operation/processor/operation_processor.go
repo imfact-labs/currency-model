@@ -588,19 +588,15 @@ func CheckDuplication(opr *OperationProcessor, op base.Operation) error {
 	factKeyer, factOK := op.Fact().(extras.DeDupeKeyer)
 	opKeyer, opOK := op.(extras.DeDupeKeyer)
 
-	if factOK {
-		if err := addDupKeys(factKeyer); err != nil {
-			return err
-		}
-	}
-
 	if opOK {
 		if err := addDupKeys(opKeyer); err != nil {
 			return err
 		}
-	}
-
-	if !factOK && !opOK {
+	} else if factOK {
+		if err := addDupKeys(factKeyer); err != nil {
+			return err
+		}
+	} else {
 		switch op.Fact().(type) {
 		case isaacoperation.NetworkPolicyFact,
 			isaacoperation.GenesisNetworkPolicyFact,

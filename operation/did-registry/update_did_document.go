@@ -148,7 +148,6 @@ func (fact UpdateDIDDocumentFact) ActiveContract() []base.Address {
 
 func (fact UpdateDIDDocumentFact) DupKey() (map[types.DuplicationKeyType][]string, error) {
 	r := make(map[types.DuplicationKeyType][]string)
-	r[extras.DuplicationKeyTypeSender] = []string{fmt.Sprintf("%s:%s", fact.sender.String(), fact.currency.String())}
 	r[extras.DuplicationKeyTypeDIDAccount] = []string{fmt.Sprintf("%s:%s", fact.Contract().String(), fact.Sender())}
 
 	return r, nil
